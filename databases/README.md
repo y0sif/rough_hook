@@ -1,91 +1,24 @@
-# Databases Directory
+# Research data and models
 
-This directory contains the datasets required for training and evaluation across all three research components of the Rough Hook project.
+Rusty Brain embeds the [NNUE weights](../nnue_models/simple_with_more_data-40/quantised.bin) at compile time. Its move generation tests need no external data.
 
-## Expected Directory Structure
+The training datasets and trained weights for Hook Lens and Rough Guard are absent from this checkout. Both projects use system OpenBLAS and target CUDA for inference. Hook Lens also uses OpenCV.
 
-```
-databases/
-├── chess_positions/           # Chess position datasets for Rusty Brain
-│   ├── stockfish_binpack/     # Stockfish binary packed training data (any sfbinpack format)
-│   ├── training_positions.db  # Training positions with evaluations
-│   └── test_positions.db      # Test positions for engine evaluation
-├── piece_images/              # Chess piece images for Hook Lens (10,000+ samples)
-│   ├── train/                 # Training dataset
-│   │   ├── bb/               # Black bishop images
-│   │   ├── bk/               # Black king images
-│   │   ├── bn/               # Black knight images
-│   │   ├── bp/               # Black pawn images
-│   │   ├── bq/               # Black queen images
-│   │   ├── br/               # Black rook images
-│   │   ├── wb/               # White bishop images
-│   │   ├── wk/               # White king images
-│   │   ├── wn/               # White knight images
-│   │   ├── wp/               # White pawn images
-│   │   ├── wq/               # White queen images
-│   │   ├── wr/               # White rook images
-│   │   └── empty/            # Empty square images
-│   ├── test/                 # Test dataset (same structure as train)
-│   └── validation/           # Validation dataset (same structure as train)
-└── rough_guard_data/      # Behavioral datasets for Rough Guard
-    ├── train_distances.db    # Training data with behavioral features
-    ├── test_distances.db     # Test data with behavioral features
-    └── raw_game_files/       # Raw game data files
-        └── [Placeholder: Individual game files structure to be confirmed]
-```
+## Hook Lens
 
-## Dataset Download Instructions
+The [image loader](../hook_lens/src/data_and_model/data.rs) reads labeled 32×32 color images from two SQLite files under `hook_lens/data_in_sql_lite/`.
 
-Due to the large size of the datasets (multiple GB), they are hosted externally:
+- `chess_pieces_images_old_train_augmented.db` supplies the `train` table.
+- `chess_pieces_images_old_test.db` supplies the `test` table.
 
-### Step 1: Download from Google Drive
-- [Placeholder: link to be added]
+[Board recognition](../hook_lens/src/main.rs) takes an image path and expects CNN weights under `hook_lens/hook_lens_models/cnn_models/cnn_hook_lens/`. [Image preprocessing](../hook_lens/src/input_data_handling/board_square_extracting.rs) also uses hard-coded paths for an RGBA template (`input_img.png`) and intermediate images.
 
-### Step 2: Extract to Databases Directory
-- [Placeholder: extraction to be added]
+## Rough Guard
 
-## Dataset Specifications
+The [data loader](../rough_guard/src/data.rs) reads the `distances` table in `merged_unnorm.db` and splits each class into training and test sets. The database path and [training output path](../rough_guard/src/main.rs) are specific to the original machine.
 
-### Chess Piece Images Dataset
-- **Total Images**: 10,000+
-- **Classes**: 13 (6 black pieces, 6 white pieces, 1 empty square)
-- **Image Size**: 32x32 pixels (standardized)
-- **Format**: PNG/JPG
-- **Split**: 70% train, 15% validation, 15% test
+The [GUI integration](../rough_guard_integration/src/main.rs) processes a folder of PGN games with [Python scripts](../scripts/README.md) and expects MLP weights under `rough_guard/rough_guard_models/mlp_model/model/`. The [sample games and databases](../rough_guard_integration/) illustrate the integration. The training database is separate.
 
-### Chess Positions Dataset  
-- **Format**: Stockfish binary packed data (sfbinpack format)
-- **Size**: 1M+ positions
-- **Sources**: Engine self-play, master games, tactical puzzles
-- **Evaluations**: Centipawn values and game outcomes
+## Files replaced during experiments
 
-### Behavioral Analysis Dataset
-- **Format**: SQLite database with extracted features
-- **Games**: 1M+ annotated chess games
-- **Features**: Time patterns, move accuracy, engine correlation
-- **Labels**: Binary classification (legitimate/suspicious)
-
-## Database Setup
-
-- [Placeholder: setup to be added]
-
-## Usage Notes
-
-### For Hook Lens (Computer Vision)
-- Images should be preprocessed to 32x32 pixels
-- Ensure consistent lighting and perspective in custom datasets
-- Use the provided train/test split for reproducible results
-
-### For Rusty Brain (Chess Engine)
-- Position evaluations should be in centipawn format
-- Use Stockfish binary packed format (sfbinpack) for training data
-- Include diverse position types (opening, middlegame, endgame)
-
-### For Rough Guard (Behavioral Analysis)
-- Features should be normalized for optimal model performance
-- Maintain class balance or use appropriate weighting strategies
-- Include temporal features for behavioral pattern detection
-
----
-
-**Note**: This directory is currently empty. Please follow the download instructions to populate it with the required datasets.
+[Hook Lens](../hook_lens/src/data_and_model/training.rs) and [Rough Guard](../rough_guard/src/training.rs) delete and recreate their output directories before training. The Rough Guard integration attempts to delete **every `.db` file** in `../rough_guard_integration/` before checking its arguments.
