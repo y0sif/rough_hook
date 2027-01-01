@@ -1,4 +1,5 @@
 /.idea
+.env
 /target
 /hook_lens/data
 /hook_lens/data_in_sql_lite

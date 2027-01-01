@@ -2,361 +2,108 @@
 
 <div align="center">
   <img src="assets/RH.png" width="200px" alt="Rough Hook Logo">
-  
-  **A Comprehensive Research Framework for Evaluating Kolmogorov-Arnold Networks (KANs) in Chess-Related Applications**
 </div>
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Research Objectives](#research-objectives)
-- [Project Architecture](#project-architecture)
-- [Installation](#installation)
-  - [System Requirements](#system-requirements)
-  - [Dependencies Installation](#dependencies-installation)
-  - [Project Setup](#project-setup)
-- [Project Components](#project-components)
-  - [Rusty Brain - Chess Engine](#rusty-brain---chess-engine)
-  - [Hook Lens - Computer Vision](#hook-lens---computer-vision)
-  - [Rough Guard - Behavioral Analysis](#rough-guard---behavioral-analysis)
-- [Databases](#databases)
-- [Scripts](#scripts)
-- [Usage Examples](#usage-examples)
-- [Research Results](#research-results)
-- [Contributing](#contributing)
-- [License](#license)
 
 ## Overview
 
-**Rough Hook** is a comprehensive research project that empirically evaluates Kolmogorov-Arnold Networks (KANs) across three distinct domains: chess engine evaluation, computer vision classification, and behavioral anomaly detection. This project provides rigorous real-world performance assessment of KANs as a promising alternative to traditional Multi-Layer Perceptrons (MLPs).
+Rough Hook is a completed university team project. We studied whether Kolmogorov-Arnold networks (KANs) could improve chess position evaluation, piece recognition and the detection of unusual play.
 
-## Research Objectives
-
-This research addresses the critical need for empirical validation of KANs across diverse applications by implementing three modular systems:
-
-1. **Chess Engine Evaluation**: Comparing HCE (Hand-Crafted Evaluation), NNUE, and KAN architectures
-2. **Computer Vision Classification**: Evaluating CNN+MLP vs CNN+KAN for chess piece recognition  
-3. **Behavioral Anomaly Detection**: Assessing MLP vs KAN for chess cheating detection
-
-### Key Research Questions
-- Can KANs replace traditional evaluation functions in chess engines?
-- Do KANs offer advantages in computer vision tasks when computational overhead is justified?
-- How do KANs perform in behavioral pattern recognition compared to MLPs?
-
-## Project Architecture
-
-```
-rough_hook/
-├── rusty_brain/          # Chess engine with switchable evaluation functions
-├── hook_lens/            # Computer vision pipeline for chess piece classification  
-├── rough_guard/          # Behavioral anomaly detection system
-├── cutechess/            # Modified cutechess GUI with Hook Lens & Rough Guard integration
-├── databases/            # Training and evaluation datasets (see setup instructions)
-├── scripts/              # Data preprocessing and augmentation scripts
-├── nnue_models/          # Pre-trained NNUE neural network models
-└── assets/               # Project assets and documentation
-```
+The [Rusty Brain engine](rusty_brain/src) runs on a CPU with the [included neural network weights](nnue_models/simple_with_more_data-40/quantised.bin). You can [try a position](#usage-examples) or jump to the [research results](#research-results).
 
 ## Installation
 
-### System Requirements
+With stable Rust and Cargo on a 64-bit system, run these commands from the repository root. They build Rusty Brain and run six [move generation tests](rusty_brain/src/tests.rs), one per piece type. No GPU, Python, Qt or separate dataset is required.
 
-- **Operating System**: Linux (Ubuntu 20.04+ recommended)
-- **Rust**: Latest stable version
-- **Python**: 3.8+
-- **CUDA**: 12.0+ (for GPU acceleration)
-- **Memory**: 16GB+ RAM recommended
-- **Storage**: 50GB+ free space (for datasets)
-
-### Dependencies Installation
-
-#### 1. Install Rust
-```bash
-curl https://sh.rustup.rs -sSf | sh
-source $HOME/.cargo/env
+```sh
+cargo build --locked --release -p rusty_brain
+cargo test --locked --release -p rusty_brain --lib -- --skip perft
 ```
 
-#### 2. Install System Dependencies
-```bash
-# Essential build tools
-sudo apt update
-sudo apt install git build-essential libssl-dev pkg-config
+For the full engine suite, run `cargo test --locked --release -p rusty_brain`. The [perft tests](rusty_brain/src/perft.rs) count legal move sequences at increasing depths. The largest case checks over eight billion sequences.
 
-# Python and virtual environment
-sudo apt install python3-pip python3-venv
+## Research Objectives
 
-# Mathematical libraries for KAN operations
-sudo apt install gfortran
-sudo apt-get install libatlas-base-dev libblas-dev liblapack-dev
+- Can KANs replace traditional evaluation functions in chess engines?
+- Do KANs offer advantages in computer vision tasks when computational overhead is justified?
+- How do KANs perform in behavioral pattern recognition compared to multilayer perceptrons (MLPs)?
 
-# Computer vision dependencies
-sudo apt install libopencv-dev clang libclang-dev
+## Project Architecture
 
-# Qt dependencies for cutechess GUI
-sudo apt install qtbase5-dev qttools5-dev-tools
-```
+The [Cargo workspace](Cargo.toml) contains three research components and two programs that connect them to the modified [Cute Chess](cutechess/) GUI.
 
-#### 3. Install NVIDIA CUDA Toolkit (for GPU acceleration)
-```bash
-# Install NVIDIA toolkit (easier method)
-sudo apt install nvidia-cuda-toolkit
-```
-
-### Project Setup
-
-#### 1. Clone the Repository
-```bash
-git clone https://github.com/y0sif/rough_hook.git
-cd rough_hook
-```
-
-#### 2. Build the Project
-```bash
-# Build all Rust components
-cargo build --release
-
-# Or build individual Rust components
-cargo build -p rusty_brain --release
-cargo build -p hook_lens --release  
-cargo build -p rough_guard --release
-
-# Build cutechess (C++/Qt application)
-cd cutechess/build
-cmake ..
-make -j$(nproc)
-cd ../..
-```
-
-#### 3. Verify Installation
-```bash
-# Test the chess engine (includes PERFT tests for move generation validation)
-cargo test -p rusty_brain --release
-
-# Run computer vision system
-cargo run -p hook_lens --release
-
-# Run behavioral analysis system
-cargo run -p rough_guard --release
-
-# Test cutechess GUI (should open the chess interface)
-cd cutechess/build
-./cutechess
-cd ../..
-```
+| Rust package | Role |
+| --- | --- |
+| [`rusty_brain`](rusty_brain/src/lib.rs) | Generates legal moves, searches positions and evaluates them with an efficiently updatable neural network (NNUE). |
+| [`hook_lens`](hook_lens/src/main.rs) | Converts a board image into the piece placement field of Forsyth-Edwards Notation (FEN). |
+| [`hook_lens_integration`](hook_lens_integration/src/main.rs) | Passes that placement to Rusty Brain and finds a move assuming White to play. |
+| [`rough_guard`](rough_guard/src/main.rs) | Trains a classifier on features extracted from chess games. |
+| [`rough_guard_integration`](rough_guard_integration/src/main.rs) | Processes a folder of game records with Python and reports one pair of predictions for White and Black. |
 
 ## Project Components
 
-### Cutechess Integration
-
-The project includes a modified version of cutechess with integrated Hook Lens and Rough Guard features.
-
-**Running cutechess with integrated features:**
-```bash
-# Navigate to the cutechess build directory and run the GUI
-cd cutechess/build
-./cutechess
-```
-
-**Accessing integrated features:**
-- Hook Lens integration: Available in the **Tools** menu
-- Rough Guard integration: Available in the **Tools** menu
-
-**Rebuilding cutechess after modifications:**
-If you make any changes to the cutechess source code, you'll need to rebuild the project:
-
-```bash
-# Clean the build directory
-cd cutechess
-rm -rf build/*
-
-# Regenerate CMake configuration
-cd build
-cmake ..
-
-# Build the project
-make -j$(nproc)
-```
-
 ### Rusty Brain - Chess Engine
 
-A complete UCI-compliant chess engine.
+Rusty Brain accepts a subset of the [Universal Chess Interface (UCI)](rusty_brain/src/uci.rs) commands.
 
-**Features:**
-- Bitboard representation with magic bitboards for sliding pieces
-- Alpha-beta search with iterative deepening
-- Transposition tables for search optimization  
-- Evaluation functions: NNUE
-- UCI protocol support for chess GUI integration
-
-**NNUE Training:**
-NNUE models are trained using the Bullet ML framework: https://github.com/jw1912/bullet
-Note: Unlike Hook Lens and Rough Guard, NNUE training does not use the Burn framework.
-
-**Running the Engine:**
-```bash
-# Start UCI mode
-cargo run -p rusty_brain --release
-
-# Run PERFT tests for move generation validation
-cargo test -p rusty_brain --release
-```
-
-**Key Files:**
-- `src/board.rs` - Chess board representation
-- `src/alphabeta.rs` - Search algorithm implementation
-- `src/evaluation.rs` - Hand-crafted evaluation function
-- `src/nnue.rs` - NNUE integration
-- `src/uci.rs` - UCI protocol implementation
+- [Bitboards](rusty_brain/src/bitboards.rs) represent sets of squares. [Magic bitboards](rusty_brain/src/magic.rs) look up sliding piece attacks.
+- [Board state](rusty_brain/src/board.rs) tracks moves and updates the neural network inputs as pieces move.
+- The active [alpha-beta search](rusty_brain/src/alphabeta.rs) uses a fixed depth and the [NNUE evaluator](rusty_brain/src/nnue.rs). We trained the network with [Bullet](https://github.com/jw1912/bullet).
+- The [hand-crafted evaluator](rusty_brain/src/evaluation.rs) is also available for study.
 
 ### Hook Lens - Computer Vision
 
-Computer vision pipeline for analyzing chess board images and extracting positions.
+Hook Lens uses OpenCV to [extract board squares](hook_lens/src/input_data_handling/board_square_extracting.rs). The experiment compared convolutional neural networks (CNNs) with MLP and KAN classifiers.
 
-**Features:**
-- Automated chess board detection and square extraction
-- CNN+MLP vs CNN+KAN architecture comparison
+- [CNN and KAN model architectures](hook_lens/src/data_and_model/model.rs) and [training pipeline](hook_lens/src/data_and_model/training.rs)
 - Chess piece classification across 13 classes (6 white, 6 black, empty)
-- FEN string generation from board images
-- Real-time inference capabilities
-
-**Training Models:**
-```bash
-# Training and testing configurations need to be adjusted in the source code
-# Use cargo run to perform training or testing for specific models
-cargo run -p hook_lens --release
-```
-
-**Using for Inference:**
-```bash
-# Training and testing configurations need to be adjusted in the source code
-# Use cargo run for model inference and evaluation
-cargo run -p hook_lens --release
-```
-
-**Key Files:**
-- `src/data_and_model/model.rs` - CNN and KAN model architectures
-- `src/data_and_model/training.rs` - Training pipeline
-- `src/input_data_handling/board_square_extracting.rs` - Image preprocessing
-- `src/input_data_handling/fen_string_generation.rs` - FEN generation
+- [Piece placement generation](hook_lens/src/input_data_handling/fen_string_generation.rs) from the 64 predictions
 
 ### Rough Guard - Behavioral Analysis
 
-Behavioral anomaly detection system for identifying chess cheating patterns.
+Rough Guard compared [MLP and KAN classifiers](rough_guard/src/model.rs) for potential cheating detection. The [training pipeline](rough_guard/src/training.rs) uses class weights to account for imbalanced labels. The [input features](rough_guard/src/data.rs) include time usage and move accuracy.
 
-**Features:**
-- MLP vs KAN classifier comparison for cheat detection
-- Feature extraction from chess game behavioral data
-- Support for multiple behavioral metrics (time patterns, move accuracy, etc.)
-- Class imbalance handling with weighted loss functions
+### Cutechess Integration
 
-**Training Models:**
-```bash
-# Training and testing configurations need to be adjusted in the source code
-# Use cargo run to perform training or testing for specific models
-cargo run -p rough_guard --release
-```
-
-**Key Files:**
-- `src/model.rs` - MLP and KAN model definitions
-- `src/training.rs` - Training pipeline with class balancing
-- `src/data.rs` - Data loading and preprocessing
-- `src/inference.rs` - Model inference and evaluation
+The modified C++/Qt GUI launches [HookLens](cutechess/projects/gui/src/hooklenswindow.cpp) and [RoughGuard](cutechess/projects/gui/src/roughguardwindow.cpp) from the **Tools** menu. For a [source build](cutechess/README.md#building-from-source), use a fresh build directory. The checked-in `cutechess/build/` contains generated files from the original machine.
 
 ## Databases
 
-The project requires several large datasets that are stored externally due to size constraints:
-
-**Download Required Datasets:**
-```bash
-# Create databases directory if it doesn't exist
-mkdir -p databases
-
-# Download from provided Google Drive link
-# [Add your Google Drive link here]
-# Extract to databases/ folder
-```
+The repository omits the training datasets and model weights for Hook Lens and Rough Guard. Check the [data, model and system requirements](databases/README.md) before running either experiment. Training clears its output directory, and the Rough Guard integration removes database files on startup.
 
 ## Scripts
 
-The `scripts/` directory contains data preprocessing and augmentation utilities for the project components:
-
-**Hook Lens Scripts (Python):**
-- `data_augmentation_script.py` - Image data augmentation for training
-- `image_resize_script.py` - Batch image resizing utilities
-- `image_splitting_script.py` - Dataset splitting functionality
-
-**Rough Guard Scripts (Python):**
-- `1. PGN Filtering/` - Chess game filtering and preprocessing
-- `2. Feature Extraction & DB Creation/` - Feature extraction from chess games
-- `3. Database Labeling/` - Automated labeling for training data
-- `4. Separate White & Black/` - Game data separation by player color
-- `5. Compute Euclidean Distance/` - Distance computation for behavioral analysis
+The [Python scripts](scripts/README.md) prepare training images and extract game features from Portable Game Notation (PGN) files.
 
 ## Usage Examples
 
-### Example 1: Using cutechess with integrated features
-```bash
-# Start cutechess GUI
-cd cutechess/build
-./cutechess
+Start the engine with `cargo run --locked --release -p rusty_brain`. Enter these commands to ask for a move after 1. e4 e5.
 
-# In the GUI:
-# 1. Go to Tools menu
-# 2. Select "Hook Lens" for computer vision features
-# 3. Select "Rough Guard" for behavioral analysis features
-```
-
-### Example 2: Chess Engine Analysis
-```bash
-# Start the engine in UCI mode
-cargo run -p rusty_brain --release
-
-# In UCI interface:
+```text
 uci
 isready
 position startpos moves e2e4 e7e5
-go depth 10
+go depth 3
+quit
 ```
 
-### Example 3: Analyze Chess Board Image
-```bash
-# Configure analysis parameters in source code, then run
-cargo run -p hook_lens --release
-```
-
-### Example 4: Behavioral Analysis
-```bash
-# Configure analysis parameters in source code, then run
-cargo run -p rough_guard --release
-```
+Look for `uciok`, `readyok` and a `bestmove` response.
 
 ## Research Results
 
-**Key Findings:**
+These are the team's findings from the original experiments.
 
 ### Chess Engine Evaluation
-- **NNUE Performance**: Successfully achieved 2400-2600 Elo rating
-- **KAN Integration**: Faced technical barriers due to CUDA optimization requirements
-- **Conclusion**: Current KAN frameworks lack optimization infrastructure for real-time chess applications
 
-### Computer Vision Classification  
-- **KAN Advantage**: 1.81% accuracy improvement (97.86% vs 96.05%) over CNN+MLP
-- **Computational Cost**: 14.3% increase in inference time (32.93ms vs 28.82ms)  
-- **Optimization**: Hyperparameter tuning more effective than scaling node parameters
-- **Conclusion**: KANs show promise when accuracy gains justify computational overhead
+The team reported an NNUE rating of 2400-2600 Elo. The repository does not include the rating protocol. CUDA optimization constraints prevented us from integrating a KAN evaluator into real-time play.
+
+### Computer Vision Classification
+
+CNN+KAN reached 97.86% accuracy compared with 96.05% for CNN+MLP, a gain of 1.81 percentage points. Inference time increased by 14.3%, from 28.82 ms to 32.93 ms. Hyperparameter tuning helped more than increasing the number of node parameters.
 
 ### Behavioral Anomaly Detection
-- **Challenge**: Both KAN and MLP achieved only random-level performance
-- **Insight**: Revealed fundamental feature representation limitations rather than architectural deficiencies
-- **Conclusion**: Success depends more on feature quality than architecture choice
 
-## Contributing
-
-- [Placeholder: contributing to be added]
+Both KAN and MLP performed at chance level. The team identified the choice of behavioral features as a likely limitation.
 
 ## License
 
-- [Placeholder: license to be added]
----
-
-**Note**: This is an active research project. Results and implementations may be updated as research progresses.
+Rough Hook uses the [MIT License](LICENSE). [Cute Chess has its own licensing terms](cutechess/README.md#license).
